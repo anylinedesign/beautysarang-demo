@@ -1,0 +1,178 @@
+/* 서브페이지 스크롤 연출 (멜론 6.0 캠페인 문법, 2026-12-02)
+   분석: GEO/design-refs/CONCEPT-MELON.md · GEO/melon/
+   원칙
+   - 초기 숨김·고정 상태는 모두 melon-scenes.js 가 붙이는 html.ms-on 아래에서만 적용한다.
+     (JS 없음·reduce 에서는 일반 문서 그대로)
+   - 본문 글자의 시작 투명도는 .4 이상. 0 까지 내려가는 것은 sticky 문장의 퇴장뿐이다.
+   - 모션 곡선은 멜론과 같은 cubic-bezier(.25,.3,.24,.93)(등장) / (.71,.2,.46,.93)(변형). */
+:root { --ms-in: cubic-bezier(.25, .3, .24, .93); --ms-move: cubic-bezier(.71, .2, .46, .93); }
+
+/* tech3d.js 의 기본 등장(.t3-rv)은 이 연출이 대신한다 */
+.ms-on .ms-scene .t3-rv { opacity: 1; transform: none; }
+
+/* ---------- ① 히어로: 줄 단위 순차 등장 + 떠다니는 장식 + 스크롤 화살표 ---------- */
+.ms-on .page-hero .ms-line { opacity: .4; transform: translate3d(0, 44px, 0); }
+.ms-on .page-hero.ms-ready .ms-line {
+  opacity: 1; transform: none;
+  transition: opacity .7s var(--ms-in) calc(var(--i, 0) * 150ms + 150ms), transform .7s var(--ms-in) calc(var(--i, 0) * 150ms + 150ms);
+}
+.ms-on .page-hero--split .container > img { transform: scale(1.06) translate3d(0, 30px, 0); opacity: .4; }
+.ms-on .page-hero--split.ms-ready .container > img {
+  opacity: 1; transform: translate3d(0, calc(var(--ms-p, 0) * -46px), 0);
+  transition: opacity 1s .35s, transform 1s var(--ms-move) .35s;
+}
+.ms-on .page-hero--split.ms-settled .container > img { transition: none; }
+.ms-deco { position: absolute; z-index: -1; pointer-events: none; }
+.ms-deco--dots {
+  right: 4%; top: 12%; width: 150px; height: 150px; opacity: .5;
+  background: radial-gradient(circle, #cdb4e0 2.5px, transparent 3px) 0 0 / 18px 18px;
+  animation: ms-float-a 11s ease-in-out infinite;
+}
+.ms-deco--capsule {
+  left: 46%; bottom: 9%; width: 120px; height: 44px; border-radius: 44px; background: #f0e6f7;
+  animation: ms-float-b 9s ease-in-out infinite;
+}
+.ms-deco--lines {
+  left: 2%; bottom: 14%; width: 110px; height: 110px; opacity: .55;
+  background: repeating-linear-gradient(135deg, #d9c6e8 0 2px, transparent 2px 12px);
+  border-radius: 50%; animation: ms-float-a 13s ease-in-out infinite reverse;
+}
+@keyframes ms-float-a { 50% { transform: translate3d(0, -18px, 0) rotate(4deg); } }
+@keyframes ms-float-b { 50% { transform: translate3d(14px, 12px, 0); } }
+.ms-arrow {
+  position: absolute; left: 50%; bottom: 14px; width: 26px; height: 40px; margin-left: -13px; border: 2px solid #b9a6c9; border-radius: 14px;
+  opacity: calc(1 - var(--ms-p, 0) * 7); pointer-events: none;
+}
+.ms-arrow::after {
+  content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: #601986;
+  animation: ms-wheel 1.6s ease-in-out infinite;
+}
+@keyframes ms-wheel { 60% { transform: translateY(12px); opacity: 0; } 100% { opacity: 0; } }
+
+/* ---------- ② 정의문: 화면 가운데 고정되는 큰 문장, 스크롤에 따라 단어가 칠해진다 ---------- */
+.ms-on .ms-statement { height: 190vh; padding: 0; }
+.ms-on .ms-statement > .container {
+  position: sticky; top: 0; height: 100vh; max-width: 1180px; display: flex; align-items: center; justify-content: center;
+}
+.ms-on .ms-statement .definition.definition {
+  max-width: none; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; text-align: center;
+  font-size: clamp(26px, 1rem + 2.6vw, 54px); font-weight: 800; line-height: 1.5; letter-spacing: -.035em; color: #111;
+}
+.ms-on .ms-statement .definition::before, .ms-on .ms-statement .definition::after { display: none; }
+.ms-on .ms-statement .ms-w { color: #cfcbd4; transition: color .35s; }
+.ms-on .ms-statement .ms-w.is-on { color: #111; }
+.ms-on .ms-statement strong .ms-w.is-on, .ms-on .ms-statement .ms-w.is-key.is-on { color: #601986; }
+
+/* ---------- ③ 섹션 제목 ---------- */
+.ms-on .ms-scene .section-title, .ms-on .ms-scene .section-lead { opacity: .4; transform: translate3d(0, 50px, 0); }
+.ms-on .ms-scene.ms-in .section-title, .ms-on .ms-scene.ms-in .section-lead {
+  opacity: 1; transform: none; transition: opacity .7s var(--ms-in), transform .7s var(--ms-in);
+}
+.ms-on .ms-scene.ms-in .section-lead { transition-delay: .15s; }
+
+/* ---------- ④ 체크 목록: 태그 칩 팝업 (절반 크기·아래 30px 에서 제자리로) ---------- */
+.ms-on .ms-chips > li { opacity: .4; transform: matrix(.5, 0, 0, .5, 0, 30); }
+.ms-on .ms-in .ms-chips > li, .ms-on .ms-chips.ms-in > li {
+  opacity: 1; transform: none;
+  transition: opacity .5s calc(var(--i, 0) * 100ms + 200ms), transform .6s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i, 0) * 100ms + 200ms);
+}
+
+/* ---------- ⑤ 카드 묶음: 서로 다른 지연으로 80px 아래에서 올라온다 ---------- */
+.ms-on .ms-rise > * { opacity: .4; transform: translate3d(0, 80px, 0); }
+.ms-on .ms-rise.ms-in > * {
+  opacity: 1; transform: none;
+  transition: opacity .7s var(--ms-in) var(--d, 0ms), transform .7s var(--ms-in) var(--d, 0ms), border-color .3s, box-shadow .3s;
+}
+.ms-on .ms-rise.ms-done > * { transition: transform .3s, border-color .3s, box-shadow .3s; }
+
+/* ---------- ⑥ 순서: 진행 막대가 차오르고 단계가 하나씩 켜진다 ---------- */
+.ms-on .ms-steps { position: relative; }
+.ms-on .ms-steps::after {
+  content: ""; position: absolute; left: 26px; top: 0; width: 2px; height: calc(var(--ms-p, 0) * 100%); background: #601986; pointer-events: none;
+}
+.ms-on .ms-steps > li { opacity: .4; transition: opacity .5s; }
+.ms-on .ms-steps > li.is-on { opacity: 1; }
+.ms-on .ms-steps > li::before { z-index: 1; }
+.ms-on .ms-steps > li.is-on::before { background: #601986; color: #fff; transform: scale(1.08); transition: background-color .4s, color .4s, transform .5s cubic-bezier(.3, 1.5, .5, 1); }
+@media (max-width: 860px) { .ms-on .ms-steps::after { left: 23px; } }
+
+/* ---------- ⑦ 프로그램 화면: 전체 화면에서 모니터 자리로 줄어든다 (1024px 이상) ---------- */
+.ms-on .ms-mask { height: 230vh; padding: 0; background: #fff; }
+.ms-on .ms-mask > .container { position: sticky; top: 0; height: 100vh; max-width: none; padding: 0; overflow: hidden; }
+.ms-on .ms-mask .section-title {
+  position: absolute; z-index: 3; left: 0; right: 0; top: 9vh; margin: 0; text-align: center; color: #fff; opacity: 1; transform: none;
+  transition: color 1s; text-shadow: 0 2px 24px rgba(30, 5, 45, .35);
+}
+.ms-on .ms-mask .section-title::before { display: none; }
+.ms-on .ms-mask.ms-fit .section-title { color: #111; text-shadow: none; }
+.ms-on .ms-mask .screen-figure { position: static; margin: 0; max-width: none; opacity: 1; transform: none; }
+.ms-on .ms-mask .ms-mask__win {
+  position: absolute; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; border-radius: 0; background: #1b0f24;
+  transition: left 1s var(--ms-move), top 1s var(--ms-move), width 1s var(--ms-move), height 1s var(--ms-move), border-radius 1s, box-shadow 1s;
+}
+.ms-on .ms-mask .ms-mask__win::after {
+  content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(40, 10, 60, .62), rgba(40, 10, 60, .18) 45%, rgba(40, 10, 60, .3));
+  transition: opacity 1s; pointer-events: none;
+}
+.ms-on .ms-mask .ms-mask__win img {
+  width: 100%; height: 100%; object-fit: cover; object-position: left top; border-radius: 0; box-shadow: none;
+  transform: scale(1.12); transition: transform 1.2s var(--ms-move);
+}
+.ms-on .ms-mask.ms-fit .ms-mask__win {
+  left: var(--fx); top: var(--fy); width: var(--fw); height: var(--fh); border-radius: 14px;
+  box-shadow: 0 0 0 10px #17131b, 0 0 0 11px #3a3340, 0 40px 80px rgba(55, 15, 78, .22);
+}
+.ms-on .ms-mask.ms-fit .ms-mask__win::after { opacity: 0; }
+.ms-on .ms-mask.ms-fit .ms-mask__win img { transform: none; }
+.ms-on .ms-mask figcaption {
+  position: absolute; z-index: 2; left: 50%; bottom: 5vh; width: min(760px, 86vw); margin: 0; transform: translate3d(-50%, 30px, 0);
+  text-align: center; opacity: 0; transition: opacity .6s, transform .6s var(--ms-in);
+}
+.ms-on .ms-mask.ms-cap figcaption { opacity: 1; transform: translate3d(-50%, 0, 0); }
+/* 화면 그림이 여러 장이거나 좁은 화면일 때: 살짝 커진 상태에서 제자리로 */
+.ms-on .ms-zoom .screen-figure { opacity: .4; transform: scale(.92) translate3d(0, 50px, 0); }
+.ms-on .ms-zoom.ms-in .screen-figure { opacity: 1; transform: none; transition: opacity .8s var(--i-d, 0ms), transform 1s var(--ms-move) var(--i-d, 0ms); }
+
+/* ---------- ⑧ 표: 줄 단위 순차 등장 ---------- */
+.ms-on .ms-table tbody tr { opacity: .4; }
+.ms-on .ms-table.ms-in tbody tr { opacity: 1; transition: opacity .6s calc(var(--i, 0) * 90ms + 150ms); }
+.ms-on .ms-table caption { opacity: .4; transform: translate3d(0, 20px, 0); }
+.ms-on .ms-table.ms-in caption { opacity: 1; transform: none; transition: opacity .6s, transform .6s var(--ms-in); }
+
+/* ---------- ⑨ 요금: 좌우에서 들어오고 숫자가 올라간다 ---------- */
+.ms-on .ms-price > *:first-child { opacity: .4; transform: translate3d(-90px, 0, 0); }
+.ms-on .ms-price > *:last-child { opacity: .4; transform: translate3d(90px, 0, 0); }
+.ms-on .ms-price.ms-in > * { opacity: 1; transform: none; transition: opacity .8s, transform .8s var(--ms-move); }
+.ms-on .trial-badge { transform: scale(.5); opacity: .4; }
+.ms-on .ms-ready .trial-badge { transform: none; opacity: 1; transition: transform .6s cubic-bezier(.3, 1.6, .5, 1) .2s, opacity .4s .2s; }
+.ms-num { font-variant-numeric: tabular-nums; }
+
+/* ---------- ⑩ 기능 이름 마퀴 (장식, 위·아래 줄이 반대로 흐른다) ---------- */
+.ms-marquee { overflow: hidden; padding: clamp(36px, 5vw, 72px) 0; background: #fff; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.ms-marquee__row { display: flex; width: max-content; gap: 0; white-space: nowrap; animation: ms-slide-left 60s linear infinite; }
+.ms-marquee__row + .ms-marquee__row { margin-top: 10px; animation-name: ms-slide-right; }
+.ms-marquee__row span {
+  padding: 0 .45em; font-size: clamp(34px, 5.4vw, 84px); font-weight: 800; letter-spacing: -.04em; line-height: 1.25; color: #111;
+}
+.ms-marquee__row span:nth-child(3n + 2) { color: transparent; -webkit-text-stroke: 1.5px #601986; }
+.ms-marquee__row span:nth-child(3n) { color: #601986; }
+.ms-marquee:not(.ms-vis) .ms-marquee__row { animation-play-state: paused; }
+@keyframes ms-slide-left { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes ms-slide-right { from { transform: translate3d(-50%, 0, 0); } to { transform: none; } }
+
+/* ---------- ⑪ FAQ·관련 링크·마무리 띠 ---------- */
+.ms-on .ms-list > * { opacity: .4; }
+.ms-on .ms-list.ms-in > * { opacity: 1; transition: opacity .6s calc(var(--i, 0) * 70ms + 100ms); }
+.ms-on .cta-band .cta-band__inner > * { opacity: .4; transform: translate3d(0, 40px, 0); }
+.ms-on .cta-band.ms-in .cta-band__inner > * { opacity: 1; transform: none; transition: opacity .8s .1s, transform .8s var(--ms-in) .1s; }
+.ms-on .cta-band.ms-in .cta-band__inner > * + * { transition-delay: .3s; }
+
+@media (max-width: 1023px) {
+  .ms-on .ms-statement { height: 150vh; }
+  .ms-deco--lines, .ms-deco--dots, .ms-arrow { display: none; }
+  .ms-on .ms-rise > * { transform: translate3d(0, 50px, 0); }
+  .ms-on .ms-price > *:first-child, .ms-on .ms-price > *:last-child { transform: translate3d(0, 50px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-deco, .ms-arrow::after, .ms-marquee__row { animation: none; }
+}
